@@ -7,6 +7,7 @@ import com.ece.roombooking.model.User;
 import com.ece.roombooking.repository.UserRepository;
 import com.ece.roombooking.security.JwtService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @RestController
 @RequestMapping("/auth")
@@ -14,6 +15,8 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final JwtService jwtService;
+    private final BCryptPasswordEncoder passwordEncoder =
+            new BCryptPasswordEncoder();
 
     public AuthController(UserRepository userRepository,
                           JwtService jwtService) {
@@ -28,7 +31,11 @@ public class AuthController {
 
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
+        user.setPassword(
+                passwordEncoder.encode(
+                        request.getPassword()
+                )
+        );
         user.setRole(request.getRole());
 
         return userRepository.save(user);
@@ -42,7 +49,10 @@ public class AuthController {
                 .orElseThrow(() ->
                         new RuntimeException("Utilisateur introuvable"));
 
-        if (!user.getPassword().equals(request.getPassword())) {
+        if (!passwordEncoder.matches(
+                request.getPassword(),
+                user.getPassword()
+        )) {
             throw new RuntimeException("Mot de passe incorrect");
         }
 
